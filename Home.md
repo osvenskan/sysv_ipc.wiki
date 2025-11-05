@@ -507,7 +507,7 @@ The queue creator's group id.
 
 #### Sample Code
 
-This module comes with four sets of demonstration code in the directory [`demos`](/demos).
+This module comes with four sets of demonstration code in the directory [`demos`](https://github.com/osvenskan/sysv_ipc/tree/master/demos).
 
  - `sem_and_shm` demonstrates using semaphores and shared memory to share data between processes.
  - `message_queues` demonstrates using message queues to share data between processes.
