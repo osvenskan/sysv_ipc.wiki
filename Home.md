@@ -8,7 +8,7 @@ The goal of this module is to allow Python to interact with non-Python apps via 
 
 The [source code for `sysv_ipc` is on GitHub](https://github.com/osvenskan/sysv_ipc/), along with [some sample code](#sample-code) and documentation, including [all of the changes in this version](history.md), and more.
 
-Please use the mailing list (https://groups.io/g/python-sysv-ipc) for questions, comments, and discussion.
+Please use [the mailing list](https://groups.io/g/python-sysv-ipc) for questions, comments, and discussion.
 
 You might be interested in the very similar module [`posix_ipc`](https://github.com/osvenskan/posix_ipc) which provides Python access to POSIX IPC primitives. POSIX IPC is a little easier to use than SysV IPC, but not all operating systems support it completely.
 
@@ -507,7 +507,7 @@ The queue creator's group id.
 
 #### Sample Code
 
-This module comes with four sets of demonstration code in the directory `demos`.
+This module comes with four sets of demonstration code in the directory [`demos`](/demos).
 
  - `sem_and_shm` demonstrates using semaphores and shared memory to share data between processes.
  - `message_queues` demonstrates using message queues to share data between processes.
