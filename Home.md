@@ -1,11 +1,5 @@
 # System V IPC for Python - Semaphores, Shared Memory and Message Queues
 
-
-FIXME
- - there are lots of broken inline anchors in this doc
- - Search for < and > to find stray HTML tags
-
-
 This describes the `sysv_ipc` module which gives Python access to System V inter-process semaphores, shared memory and message queues on most (all?) Unix/Linux flavors. Examples include Mac, Linux, FreeBSD, OpenSolaris, HPUX, and AIX. It might also work under Windows with a library like [Cygwin](http://www.cygwin.com/).
 
 It works with Python 3. It's released under [a BSD license](LICENSE).
@@ -26,13 +20,13 @@ Jump to [semaphores](#the-semaphore-class), [shared memory](#the-sharedmemory-cl
 
 #### `attach(id, [address = None, [flags = 0]])`
 
-Attaches the (existing) shared memory that has the given `id` and returns a new `SharedMemory` object. See <a href="#attach">SharedMemory.attach()</a> for details on the `address` and `flags` parameters.
+Attaches the (existing) shared memory that has the given `id` and returns a new `SharedMemory` object. See [`SharedMemory.attach()`](#attachaddress--none-flags--0) for details on the `address` and `flags` parameters.
 
 This method is useful only under fairly unusual circumstances. You probably don't need it.
     
 #### `ftok(path, id, [silence_warning = False])`
 
-Calls `ftok(path, id)`. Note that <a href="#ftok_weakness">`ftok()` has limitations</a>, and this function will issue a warning to that effect unless `silence_warning` is True.
+Calls `ftok(path, id)`. Note that [`ftok()` has limitations](#the-weakness-of-ftok), and this function will issue a warning to that effect unless `silence_warning` is True.
 
 #### `remove_semaphore(id)`
 
@@ -129,7 +123,7 @@ Creates a new semaphore or opens an existing one. `key` must be `None`, `IPC_PRI
 The `flags` specify whether you want to create a new semaphore or open an existing one.
 
  - With `flags` set to the **default** of `0`, the module attempts to **open an existing** semaphore identified by `key` and raises a `ExistentialError` if that semaphore doesn't exist.
- - With `flags` set to `IPC_CREAT`, the module **opens** the semaphore identified by `key` **or creates** a new one if no such semaphore exists. Using `IPC_CREAT` by itself is not recommended. (See [Semaphore Initialization](#sem_init).)
+ - With `flags` set to `IPC_CREAT`, the module **opens** the semaphore identified by `key` **or creates** a new one if no such semaphore exists. Using `IPC_CREAT` by itself is not recommended. (See [Semaphore Initialization](#semaphore-initialization).)
  - With `flags` set to `IPC_CREX` (`IPC_CREAT | IPC_EXCL`), the module **creates a new semaphore** identified by `key`. If a semaphore with that key already exists, the call raises `ExistentialError`. **The `initial_value` is ignored unless both of these flags are specified** or if the semaphore is read-only.
 
 When opening an existing semaphore, `mode` is ignored.
@@ -280,7 +274,7 @@ Creates a new shared memory segment or opens an existing one. The memory is auto
 The `flags` specify whether you want to create a new shared memory segment or open an existing one.
 
  - With `flags` set to the **default** of `0`, the module attempts to **open an existing** shared memory segment identified by `key` and raises `ExistentialError` if it doesn't exist.
- - With `flags` set to **`IPC_CREAT`**, the module **opens** the shared memory segment identified by `key` **or creates** a new one if no such segment exists. Using `IPC_CREAT` by itself is not recommended. (See [Memory Initialization](#mem_init).)
+ - With `flags` set to **`IPC_CREAT`**, the module **opens** the shared memory segment identified by `key` **or creates** a new one if no such segment exists. Using `IPC_CREAT` by itself is not recommended. (See [Shared Memory Initialization](#shared-memory-initialization).)
  - With `flags` set to **`IPC_CREX`** (`IPC_CREAT | IPC_EXCL`), the module **creates** a new shared memory segment identified by `key`. If a segment with that key already exists, the call raises `ExistentialError`.
  When both `IPC_CREX` is specified and the caller has write permission, each byte in the new memory segment will be initialized to the value of `init_character`.
 
@@ -417,7 +411,7 @@ The `flags` specify whether you want to create a new queue or open an existing o
  - With `flags` set to **`IPC_CREAT`**, the module **opens** the message queue identified by `key`**or creates** a new one if no such queue exists.
  - With `flags` set to **`IPC_CREX`** (`IPC_CREAT | IPC_EXCL`), the module **creates** a new message queue identified by `key`. If a queue with that key already exists, the call raises `ExistentialError`.
 
-The `max_message_size` can be increased from the default, but be aware of the issues discussed in [Message Queue Limits](#message_queue_limits)</a>.
+The `max_message_size` can be increased from the default, but be aware of the issues discussed in [Message Queue Limits](#message-queue-limits)</a>.
 
 ### Methods
 
@@ -459,7 +453,7 @@ The id assigned to this queue by the OS.
 
 #### `<dt id="queue_max_size">max_size`
 
-The maximum size of the queue in bytes. Only a process with "appropriate privileges" can increase this value, and on some systems even that won't work. See [Message Queue Limits](#message_queue_limits) for details.
+The maximum size of the queue in bytes. Only a process with "appropriate privileges" can increase this value, and on some systems even that won't work. See [Message Queue Limits](#message-queue-limits) for details.
 
 #### `last_send_time (read-only)`
 
@@ -617,11 +611,11 @@ Many systems come with `ipcs` and `ipcrm`. The former shows existing shared memo
 
 For Pythonistas, [a meditation on the inaccuracy of shared memories](https://www.youtube.com/watch?v=Xe1a1wHxTyo).
 
-#### <h3 id="bugs">Known Bugs
+#### Known Bugs
 
 Bugs? My code never has bugs! There are, however, some suboptimal anomalies...
 
-One such anomaly is that this module can't report the exact min and max values for a key. It turns out that <a href="http://groups.google.com/group/comp.lang.c/browse_thread/thread/14a1cdbfb111f4eb">it's really difficult to determine the maximum value that a typedef-ed variable can hold</a>.
+One such anomaly is that this module can't report the exact min and max values for a key. It turns out that [it's really difficult to determine the maximum value that a typedef-ed variable can hold](http://groups.google.com/group/comp.lang.c/browse_thread/thread/14a1cdbfb111f4eb).
 
 Other ~~bugs~~ suboptimal anomalies are recorded in [the issue tracker on GitHub](https://github.com/osvenskan/sysv_ipc/issues).
 
