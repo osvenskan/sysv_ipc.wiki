@@ -1,6 +1,6 @@
 # System V IPC for Python - Semaphores, Shared Memory and Message Queues
 
-This describes the `sysv_ipc` module which gives Python access to System V inter-process semaphores, shared memory and message queues on most (all?) Unix/Linux flavors. Examples include Mac, Linux, FreeBSD, OpenSolaris, HPUX, and AIX. It might also work under Windows with a library like [Cygwin](http://www.cygwin.com/).
+This describes the `sysv_ipc` module which gives Python access to System V inter-process semaphores, shared memory and message queues on most (all?) Unix/Linux flavors. Examples include Mac, Linux, FreeBSD, OpenSolaris, HPUX, and AIX. It might also work under Windows with the [Windows Subsystem for Linux](https://en.wikipedia.org/wiki/Windows_Subsystem_for_Linux) or a library like [Cygwin](http://www.cygwin.com/).
 
 It works with Python 3. It's released under [a BSD license](LICENSE).
 
@@ -292,7 +292,7 @@ This module supplies a default `size` of `PAGE_SIZE` when `IPC_CREX` is specifie
 
 Attaches this process to the shared memory. The memory must be attached before calling `.read()` or `.write()`. Note that the constructor automatically attaches the memory so you won't need to call this method unless you explicitly detach it and then want to use it again.
 
-The address parameter allows one to specify (as a Python long) a memory address at which to attach the segment. Passing None (the default) is equivalent to passing NULL to `shmat()`. See that function's man page for details.
+The address parameter allows one to specify (as a Python int) a memory address at which to attach the segment. Passing None (the default) is equivalent to passing NULL to `shmat()`. See that function's man page for details.
 
 The flags are mostly only relevant if one specifies a specific address. One exception is the flag `SHM_RDONLY` which, surprisingly, attaches the segment read-only.
 
@@ -313,7 +313,7 @@ This method will never attempt to read past the end of the shared memory segment
 
 #### `write(some_bytes, [offset = 0])`
 
-Writes bytes to the shared memory, starting at `offset`. Passing a Unicode object may work, but doing so is unsupported and may be explicitly deprecated in a future version.
+Writes bytes to the shared memory, starting at `offset`. Passing a `str` object may work, but doing so is unsupported and may be explicitly deprecated in a future version.
 
 If the offset + data would write outside of the segment, this function raises `ValueError`.
 
@@ -411,7 +411,7 @@ The `flags` specify whether you want to create a new queue or open an existing o
  - With `flags` set to **`IPC_CREAT`**, the module **opens** the message queue identified by `key`**or creates** a new one if no such queue exists.
  - With `flags` set to **`IPC_CREX`** (`IPC_CREAT | IPC_EXCL`), the module **creates** a new message queue identified by `key`. If a queue with that key already exists, the call raises `ExistentialError`.
 
-The `max_message_size` can be increased from the default, but be aware of the issues discussed in [Message Queue Limits](#message-queue-limits)</a>.
+The `max_message_size` can be increased from the default, but be aware of the issues discussed in [Message Queue Limits](#message-queue-limits).
 
 ### Methods
 
@@ -451,7 +451,7 @@ The key provided in the constructor.
 
 The id assigned to this queue by the OS.
 
-#### `<dt id="queue_max_size">max_size`
+#### `max_size`
 
 The maximum size of the queue in bytes. Only a process with "appropriate privileges" can increase this value, and on some systems even that won't work. See [Message Queue Limits](#message-queue-limits) for details.
 
@@ -526,10 +526,18 @@ This module provides `ftok()` in case you want to experiment with it. However, t
 
 This package also provides `ftok_experiment.py` so that you can observe how often `ftok()` generates duplicate keys on your system.
 
+#### `last_pid` Behavior Depends on Platform
+
+While testing `sysv_ipc` in 2016, I found that some operating systems OS behaved differently than the UNIX specification with regard to a very specific point. According to the specification, only an operation (`P()`, `V()`, or `Z()`) should set `sempid` (which in `sysv_ipc` is the attribute `Semaphore.last_pid`). However, under Linux and Mac OS (and possibly other systems including Open Solaris), a few other things (like setting the semaphore's value) also change `sempid` (`last_pid`). FreeBSD's behavior agrees with the specification.
+
+I filed a bug against the Linux kernel (https://bugzilla.kernel.org/show_bug.cgi?id=112271). The kernel maintainers declined to change the code (although they did change the documentation).
+
+IMO it's not useful to argue who is right and wrong here; that ship has sailed. The practical upshot is that the behavior of `last_pid` is not as cross-platform as it could be.
+
 #### Semaphore Initialization
 
 When a System V sempahore is created at the C API level, the OS is not required to initialize the semaphore's value. (This per [the
-SUSv3 standard for `semget()`](http://www.opengroup.org/onlinepubs/009695399/functions/semget.html).) Some (most? all?) operating systems initialize it to zero, but this behavior is non-standard and therefore can't be relied upon for cross-platform applications.
+SUSv3 standard for `semget()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/semget.html).) Some (most? all?) operating systems initialize it to zero, but this behavior is non-standard and therefore can't be relied upon for cross-platform applications.
 
 If sempahore creation happens in a predictable, orderly fashion, this isn't a problem. But a race condition arises when multiple processes vie to create/open the same semaphore. When an application calls `semget()` with only the `IPC_CREAT` flag, the caller can't tell whether or not they have created a new semaphore or opened an existing one. **This makes it difficult to create reliable code without using `IPC_EXCL`.** W. Richard Stevens' *Unix Network Programming Volume 2* calls this "a fatal flaw in the design of System V semaphores" (p 284).
 
@@ -567,7 +575,7 @@ With shared memory, using the `IPC_CREAT` flag without `IPC_EXCL` is problematic
 
 Why? Because when creating a new segment, many (most? all?) operating systems demand a non-zero size. However, when opening an existing segment, zero is the only guaranteed safe value (again, assuming one doesn't know the size of the segment in advance). Since `IPC_CREAT` can open or create a segment, there's no safe value for the size under this circumstance.
 
-As a (sort of) side note, the [SUSv3 specification for `shmget()`](http://www.opengroup.org/onlinepubs/009695399/functions/shmget.html) says only that the size of a new segment must not be less than "the system-imposed minimum". I gather that at one time, some systems set the minimum at zero despite the fact that it doesn't make much sense to create a zero-length shared memory segment. I think most modern systems do the sensible thing and insist on a minimum length of 1.
+As a (sort of) side note, the [SUSv3 specification for `shmget()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/shmget.html) says only that the size of a new segment must not be less than "the system-imposed minimum". I gather that at one time, some systems set the minimum at zero despite the fact that it doesn't make much sense to create a zero-length shared memory segment. I think most modern systems do the sensible thing and insist on a minimum length of 1.
 
 #### Message Queue Limits
 
@@ -611,6 +619,12 @@ Many systems come with `ipcs` and `ipcrm`. The former shows existing shared memo
 
 For Pythonistas, [a meditation on the inaccuracy of shared memories](https://www.youtube.com/watch?v=Xe1a1wHxTyo).
 
+#### Support for Older Pythons
+
+[Version 1.0.1 of `sysv_ipc`](https://pypi.org/project/sysv-ipc/1.0.1/) was the last to support both Python 2.7 and Python 3.x. No changes (neither fixes nor features) will be backported to 1.0.1.
+
+If you need to support Python < 2.7 (🙀), try [sysv_ipc version 0.6.8](https://pypi.org/project/sysv-ipc/0.6.8/).
+
 #### Known Bugs
 
 Bugs? My code never has bugs! There are, however, some suboptimal anomalies...
@@ -624,6 +638,7 @@ Other ~~bugs~~ suboptimal anomalies are recorded in [the issue tracker on GitHub
 These are features that may or may not be added depending on technical difficulty, user interest and so forth.
 
  - Update this documentation with a list of platforms that support `semtimedop()`.
- - Find a way to make `SEMAPHORE_VALUE_MAX` more accurate.
+ - Find a way to make `SEMAPHORE_VALUE_MAX` more accurate (https://github.com/osvenskan/sysv_ipc/issues/3)
 
 I don't plan to add support for semaphore sets, for which I've had only [one request](https://github.com/osvenskan/sysv_ipc/issues/18) in 17 years. If it's important to you, feel free to try to change my mind!
+
